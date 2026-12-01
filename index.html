@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OneAI</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0d0f12;--card:#161a20;--line:#262c36;--text:#e8ecf1;--mute:#8b95a3;--gold:#e2b857;--ink:#0d0f12}
+:root.light{--bg:#f2f3f5;--card:#fff;--line:#e1e4e9;--text:#14181d;--mute:#667080;--gold:#a87a10;--ink:#fff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 16px 104px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.mute{color:var(--mute)}
+.c{text-align:center}
+.big{font-size:44px;font-weight:700;letter-spacing:-1px;color:var(--gold);line-height:1.1}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.ph{width:76px;height:76px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:28px;font-weight:700;overflow:hidden;flex:none;color:var(--text);padding:0}
+.ph img{width:100%;height:100%;object-fit:cover}
+.eye{background:none;border:0;color:var(--mute);cursor:pointer;display:block;margin:0 0 4px auto}
+.btn{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;background:var(--gold);color:var(--ink);cursor:pointer}
+.btn:disabled{opacity:.4}
+.back{background:none;border:0;color:var(--mute);font:inherit;padding:0 0 12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:16px 0}
+.grid i{font:normal 8px/1 system-ui;display:grid;place-items:center;aspect-ratio:1;border-radius:4px;background:var(--line);color:var(--mute)}
+.grid i.on{background:var(--gold);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tiles .card{margin:0}
+.tiles b{display:block;font-size:18px;margin-top:4px}
+.pkg{display:flex;gap:12px}
+.pkg .ph{width:64px;height:64px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.link{word-break:break-all;font-size:13px;color:var(--mute)}
+.sw{background:var(--line);border:0;border-radius:12px;color:var(--text);padding:6px 14px;font:inherit;cursor:pointer}
+.sw.on{background:var(--gold);color:var(--ink)}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font:inherit;margin-bottom:8px}
+input:focus{outline:2px solid var(--gold)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick .ph{width:100%;height:auto;aspect-ratio:1}
+.amts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.amts .sw{padding:12px 0}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 0;border-radius:16px;font:inherit;font-size:12px;cursor:pointer}
+nav button.on{color:var(--ink);background:var(--gold)}
+</style>
+</head>
+<body>
+<main id="v"></main>
+<nav>
+<button data-go="profile">Profile</button>
+<button data-go="shop">Shop</button>
+<button data-go="dash">Dashboard</button>
+<button data-go="net">Network</button>
+<button data-go="set">Settings</button>
+</nav>
+<script>
+const T=window.Telegram.WebApp;
+T.ready();
+T.expand();
+const sb=supabase.createClient('https://eelkeurpndrltixaahrx.supabase.co','sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0');
+const tu=T.initDataUnsafe.user||{};
+let me,pk=[],av=[],amt=0,tab='profile',sub=null,mask=false;
+let hide=localStorage.getItem('hide')==='1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usdt=n=>num(n)+' USDT';
+const bal=n=>hide?'••••':usdt(n);
+const shown=v=>mask?'•'.repeat(String(v).length):esc(v);
+const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
+const wait=()=>{const ms=864e5-(Date.now()-new Date(me.last_checkin));return Math.floor(ms/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m'};
+const streak=()=>me.last_checkin&&Date.now()-new Date(me.last_checkin)<1728e5?me.streak:0;
+const invite=()=>me.bot?'https://t.me/'+me.bot+'?startapp='+me.ref_code:me.ref_code;
+const date=d=>new Date(d).toLocaleString('en-GB');
+const lvl=n=>n>=50?3:n>=5?2:n>=1?1:0;
+const errs={'wrong pin':'Wrong PIN','invalid pin':'PIN must be 6 digits','insufficient balance':'Not enough balance','wallet or pin missing':'Set your wallet address and PIN in Settings first'};
+const fail=r=>T.showAlert(errs[r.error.message]||'Something went wrong');
+const eye='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const row=(k,v)=>'<div class="row"><span class="mute">'+k+'</span><span>'+v+'</span></div>';
+
+function profile(){
+  const info=[
+    ['Email',me.email||'Not set'],
+    ['Username',me.username?'@'+me.username:'Not set'],
+    ['Invited by',me.inviter||'None'],
+    ['Registered',new Date(me.created_at).toLocaleDateString('en-GB')],
+    ['Active package',me.package||'None']
+  ].map(r=>row(r[0],shown(r[1]))).join('');
+  const photo=me.photo?'<img src="'+esc(me.photo)+'" alt="">':esc((me.name||'?').charAt(0).toUpperCase());
+  return '<div class="head"><div><div class="mute">ID</div><div class="big">'+me.code+'</div></div><button class="ph" data-go="photos" aria-label="Choose photo">'+photo+'</button></div>'+
+    '<div class="card"><button class="eye" data-act="eye" aria-label="Mask details">'+eye+'</button>'+info+'</div>'+
+    '<div class="pair"><button class="btn" data-go="checkin">Check-In</button><button class="btn" data-go="wallet">Wallet</button></div>';
+}
+
+function checkin(){
+  const s=streak();
+  const cells=Array.from({length:365},(_,i)=>'<i class="'+(i<s?'on':'')+'">'+(i+1)+'</i>').join('');
+  return '<button class="back" data-go="profile">Back</button>'+
+    '<div class="c"><div class="big">'+s+'</div><div class="mute">days checked in</div></div>'+
+    '<div class="grid">'+cells+'</div>'+
+    '<button class="btn" data-act="ci"'+(can()?'':' disabled')+'>Check In Now</button>'+
+    (can()?'':'<p class="mute c" style="margin-top:8px">Next check-in in '+wait()+'</p>')+
+    '<div class="card" style="margin-top:16px">'+
+    '<p>Log in for a total of 7 days to get a 5 USDT Bonus!</p>'+
+    '<p>Log in for 40 days to get -5% withdrawal fee</p>'+
+    '<p>Log in for 180 days to get free AI 1</p>'+
+    '<p>Log in for 365 days to get a new iPhone 17 Pro Max</p></div>';
+}
+
+function wallet(){
+  const fee=Date.now()-new Date(me.created_at)>3456e6?5:10;
+  const amts=[10,20,30,40,50,100,150,200,500,1000,5000,10000].map(x=>'<button class="sw'+(x===amt?' on':'')+'" data-amt="'+x+'">'+x.toLocaleString('en-US')+'</button>').join('');
+  const hist=me.transactions.map(t=>row(esc(t.kind)+' · '+esc(t.status),usdt(t.amount))).join('')||'<p class="mute">No transactions yet.</p>';
+  return '<button class="back" data-go="profile">Back</button>'+
+    '<div class="card"><div class="mute">Balance</div><b>'+bal(me.balance)+'</b></div>'+
+    '<div class="amts">'+amts+'</div>'+
+    '<div class="card">'+row('Withdrawal fee',fee+'%')+(amt?row('You receive',usdt(amt*(100-fee)/100)):'')+'</div>'+
+    '<input id="wpin" type="password" inputmode="numeric" maxlength="6" placeholder="6-digit PIN">'+
+    '<button class="btn" data-act="wd"'+(amt?'':' disabled')+'>Withdraw</button>'+
+    '<div class="card" style="margin-top:16px">'+hist+'</div>';
+}
+
+function photos(){
+  return '<button class="back" data-go="profile">Back</button>'+(av.length?'<div class="pick">'+av.map(x=>'<button class="ph" data-av="'+x.id+'"><img src="'+esc(x.url)+'" alt=""></button>').join('')+'</div>':'<p class="mute">No photos available yet.</p>');
+}
+
+const log=(title,f)=>'<button class="back" data-go="set">Back</button><div class="card"><div class="mute">'+title+'</div>'+(me.history.filter(f).map(h=>row(esc(h.kind),date(h.at))).join('')||'<p class="mute">Nothing yet.</p>')+'</div>';
+const logins=()=>log('Log In',h=>h.kind==='login');
+const account=()=>log('Account History',h=>h.kind!=='login');
+
+function shop(){
+  return pk.map(p=>'<div class="card pkg"><div class="ph">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div>'+
+    '<b>'+esc(p.name)+'</b>'+
+    '<div>Price '+usdt(p.price)+'</div>'+
+    '<div>Daily income '+usdt(p.daily)+'</div>'+
+    '<div>Total Win '+usdt(p.total)+'</div>'+
+    '<div class="mute">Contract '+p.days+' Day</div></div></div>').join('');
+}
+
+function dash(){
+  const t=[
+    ['My Rank','Level '+lvl(me.active_team)],
+    ['Check In',streak()+' days'],
+    ['Balance',bal(me.balance)],
+    ['Total Bonus',bal(me.bonus)],
+    ['Total Invest',usdt(me.invested)],
+    ['Team',me.team.length],
+    ['Paid Out',bal(me.paid)],
+    ['Package',esc(me.package||'None')]
+  ];
+  return '<div class="tiles">'+t.map(x=>'<div class="card"><span class="mute">'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')+'</div>';
+}
+
+function net(){
+  const members=me.team.length?me.team.map(m=>row(esc(m.name||'User'),m.code)).join(''):'<p class="mute">No team members yet. Share your link to invite people.</p>';
+  return '<div class="card">'+row('Level 1 · 1 - 4 active partners','5%')+row('Level 2 · 5 - 49 active partners','10%')+row('Level 3 · 50+ active partners','15%')+'</div>'+
+    '<div class="card"><div class="mute">Your invite link</div><div class="link">'+esc(invite())+'</div>'+
+    '<div class="pair"><button class="btn" data-act="copy">Copy</button><button class="btn" data-act="send">Send</button></div></div>'+
+    '<div class="card"><div class="mute">My Team Members · '+me.team.length+'</div>'+members+'</div>';
+}
+
+function set(){
+  const light=document.documentElement.classList.contains('light');
+  return '<div class="card">'+
+    '<div class="row"><span>Light theme</span><button class="sw'+(light?' on':'')+'" data-act="theme">'+(light?'On':'Off')+'</button></div>'+
+    '<div class="row"><span>Hide balances</span><button class="sw'+(hide?' on':'')+'" data-act="hide">'+(hide?'On':'Off')+'</button></div></div>'+
+    '<div class="card"><input id="em" type="email" placeholder="Email" value="'+esc(me.email||'')+'"><input id="wa" placeholder="USDT address" value="'+esc(me.wallet||'')+'"><button class="btn" data-act="prof">Save</button></div>'+
+    '<div class="card">'+(me.has_pin?'<input id="op" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN">':'')+'<input id="np" type="password" inputmode="numeric" maxlength="6" placeholder="New 6-digit PIN"><button class="btn" data-act="pin">'+(me.has_pin?'Change PIN':'Set PIN')+'</button></div>'+
+    '<div class="pair"><button class="btn" data-go="logins">Log In</button><button class="btn" data-go="account">Account History</button></div>';
+}
+
+function view(){
+  const v=sub||tab;
+  $('#v').innerHTML={profile,checkin,wallet,photos,logins,account,shop,dash,net,set}[v]();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av]');
+  if(!b)return;
+  const go=b.dataset.go,act=b.dataset.act;
+  if(['checkin','wallet','photos','logins','account'].includes(go))sub=go;
+  else if(go){tab=go;sub=null}
+  else if(act==='eye')mask=!mask;
+  else if(b.dataset.amt)amt=+b.dataset.amt;
+  else if(b.dataset.av){
+    const r=await sb.rpc('app_set_photo',{p_tg:tu.id,p_avatar:+b.dataset.av});
+    if(r.error){fail(r);return}
+    me=r.data;
+    sub=null;
+  }
+  else if(act==='prof'){
+    const r=await sb.rpc('app_set_profile',{p_tg:tu.id,p_email:$('#em').value.trim(),p_wallet:$('#wa').value.trim()});
+    if(r.error){fail(r);return}
+    me=r.data;
+    T.showAlert('Saved');
+  }
+  else if(act==='pin'){
+    const r=await sb.rpc('app_set_pin',{p_tg:tu.id,p_old:$('#op')?$('#op').value:null,p_new:$('#np').value});
+    if(r.error){fail(r);return}
+    me=r.data;
+    T.showAlert('PIN saved');
+  }
+  else if(act==='wd'){
+    const r=await sb.rpc('app_withdraw',{p_tg:tu.id,p_amount:amt,p_pin:$('#wpin').value});
+    if(r.error){fail(r);return}
+    me=r.data;
+    amt=0;
+    T.showAlert('Withdrawal requested');
+  }
+  else if(act==='hide'){hide=!hide;localStorage.setItem('hide',hide?'1':'0')}
+  else if(act==='theme'){
+    const light=document.documentElement.classList.toggle('light');
+    localStorage.setItem('theme',light?'light':'dark');
+  }
+  else if(act==='copy'){
+    await navigator.clipboard.writeText(invite());
+    T.showAlert('Link copied');
+    return;
+  }
+  else if(act==='send'){
+    T.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(invite()));
+    return;
+  }
+  else if(act==='ci'){
+    const r=await sb.rpc('app_checkin',{p_tg:tu.id});
+    if(r.error){T.showAlert('Check-in is not available yet');return}
+    me=r.data;
+  }
+  view();
+});
+
+if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light');
+
+(async()=>{
+  const name=[tu.first_name,tu.last_name].filter(Boolean).join(' ');
+  const [a,b,c]=await Promise.all([
+    sb.rpc('app_login',{p_tg:tu.id,p_name:name,p_username:tu.username||null,p_ref:T.initDataUnsafe.start_param||null}),
+    sb.from('packages').select('*').order('id'),
+    sb.from('avatars').select('*').order('id')
+  ]);
+  if(a.error||b.error||c.error){
+    $('#v').innerHTML='<p class="mute c">Could not load. Open the app from Telegram and try again.</p>';
+    return;
+  }
+  me=a.data;
+  pk=b.data;
+  av=c.data;
+  view();
+})();
+</script>
+</body>
+</html>
