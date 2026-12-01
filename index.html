@@ -36,8 +36,10 @@ body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-syst
 .link{word-break:break-all;font-size:13px;color:var(--mute)}
 .sw{background:var(--line);border:0;border-radius:12px;color:var(--text);padding:6px 14px;font:inherit;cursor:pointer}
 .sw.on{background:var(--gold);color:var(--ink)}
-input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font:inherit;margin-bottom:8px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font:inherit;margin-bottom:8px}
 input:focus{outline:2px solid var(--gold)}
+iframe.skiptranslate{display:none!important}
+body{top:0!important}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pick .ph{width:100%;height:auto;aspect-ratio:1}
 .amts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -56,19 +58,31 @@ nav button.on{color:var(--ink);background:var(--gold)}
 <button data-go="net">Network</button>
 <button data-go="set">Settings</button>
 </nav>
+<div id="gt_el" hidden></div>
 <script>
 const T=window.Telegram.WebApp;
 T.ready();
 T.expand();
 const sb=supabase.createClient('https://eelkeurpndrltixaahrx.supabase.co','sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0');
 const tu=T.initDataUnsafe.user||{};
-let me,pk=[],av=[],amt=0,tab='profile',sub=null,mask=false;
+const auth=(()=>{
+  const p=new URLSearchParams(T.initData);
+  const h=p.get('hash');
+  p.delete('hash');
+  return h+'\n'+[...p.entries()].sort((x,y)=>x[0]<y[0]?-1:1).map(e=>e[0]+'='+e[1]).join('\n');
+})();
+const lang=localStorage.getItem('lang')||'en';
+const langs=[['en','English'],['bg','Български'],['ru','Русский'],['es','Español'],['de','Deutsch'],['fr','Français'],['tr','Türkçe'],['ar','العربية'],['zh-CN','中文']];
+function gt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'gt_el')}
+let me,pk=[],av=[],amt=0,sel=0,cur=localStorage.getItem('cur')||'USDT',tab='profile',sub=null,mask=false;
 let hide=localStorage.getItem('hide')==='1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const usdt=n=>num(n)+' USDT';
-const bal=n=>hide?'••••':usdt(n);
+const rate=c=>c==='USDT'||c==='$'?1:+me.rates['rate_'+({'€':'eur','£':'gbp','¥':'jpy'})[c]];
+const money=n=>cur==='USDT'?usdt(n):cur+num(n*rate(cur));
+const bal=n=>hide?'••••':money(n);
 const shown=v=>mask?'•'.repeat(String(v).length):esc(v);
 const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
 const wait=()=>{const ms=864e5-(Date.now()-new Date(me.last_checkin));return Math.floor(ms/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m'};
@@ -131,13 +145,20 @@ const log=(title,f)=>'<button class="back" data-go="set">Back</button><div class
 const logins=()=>log('Log In',h=>h.kind==='login');
 const account=()=>log('Account History',h=>h.kind!=='login');
 
+function crypto(){
+  const p=pk.find(x=>x.id===sel);
+  return '<button class="back" data-go="shop">Back</button><div class="card"><b>'+esc(p.name)+'</b>'+row('Amount',usdt(p.price))+'<div class="mute">Send USDT to</div><div class="link">'+esc(me.deposit||'Address not set yet')+'</div></div>'+
+    '<input id="tx" placeholder="Transaction ID (optional)"><button class="btn" data-act="paid">I have paid</button>';
+}
+
 function shop(){
   return pk.map(p=>'<div class="card pkg"><div class="ph">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div>'+
     '<b>'+esc(p.name)+'</b>'+
     '<div>Price '+usdt(p.price)+'</div>'+
     '<div>Daily income '+usdt(p.daily)+'</div>'+
     '<div>Total Win '+usdt(p.total)+'</div>'+
-    '<div class="mute">Contract '+p.days+' Day</div></div></div>').join('');
+    '<div class="mute">Contract '+p.days+' Day</div>'+
+    '<button class="btn" style="margin-top:8px" data-pkg="'+p.id+'">Crypto</button></div></div>').join('');
 }
 
 function dash(){
@@ -146,6 +167,9 @@ function dash(){
     ['Check In',streak()+' days'],
     ['Balance',bal(me.balance)],
     ['Total Bonus',bal(me.bonus)],
+    ['Team Bonus',bal(me.team_bonus)],
+    ['24H Yield',bal(me.yield24)],
+    ['Profit 7Day',bal(me.profit7)],
     ['Total Invest',usdt(me.invested)],
     ['Team',me.team.length],
     ['Paid Out',bal(me.paid)],
@@ -169,43 +193,57 @@ function set(){
     '<div class="row"><span>Hide balances</span><button class="sw'+(hide?' on':'')+'" data-act="hide">'+(hide?'On':'Off')+'</button></div></div>'+
     '<div class="card"><input id="em" type="email" placeholder="Email" value="'+esc(me.email||'')+'"><input id="wa" placeholder="USDT address" value="'+esc(me.wallet||'')+'"><button class="btn" data-act="prof">Save</button></div>'+
     '<div class="card">'+(me.has_pin?'<input id="op" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN">':'')+'<input id="np" type="password" inputmode="numeric" maxlength="6" placeholder="New 6-digit PIN"><button class="btn" data-act="pin">'+(me.has_pin?'Change PIN':'Set PIN')+'</button></div>'+
-    '<div class="pair"><button class="btn" data-go="logins">Log In</button><button class="btn" data-go="account">Account History</button></div>';
+    '<div class="pair"><button class="btn" data-go="logins">Log In</button><button class="btn" data-go="account">Account History</button></div>'+
+    '<div class="card"><select id="lang">'+langs.map(l=>'<option value="'+l[0]+'"'+(l[0]===lang?' selected':'')+'>'+l[1]+'</option>').join('')+'</select>'+
+    '<div class="amts">'+['USDT','$','€','£','¥'].map(c=>'<button class="sw'+(c===cur?' on':'')+'" data-cur="'+c+'">'+c+'</button>').join('')+'</div></div>'+
+    (me.support?'<button class="btn" data-act="support">Support</button>':'');
 }
 
 function view(){
   const v=sub||tab;
-  $('#v').innerHTML={profile,checkin,wallet,photos,logins,account,shop,dash,net,set}[v]();
+  $('#v').innerHTML={profile,checkin,wallet,photos,logins,account,crypto,shop,dash,net,set}[v]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
 }
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av]');
+  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av],[data-pkg],[data-cur]');
   if(!b)return;
   const go=b.dataset.go,act=b.dataset.act;
   if(['checkin','wallet','photos','logins','account'].includes(go))sub=go;
   else if(go){tab=go;sub=null}
   else if(act==='eye')mask=!mask;
   else if(b.dataset.amt)amt=+b.dataset.amt;
+  else if(b.dataset.pkg){sel=+b.dataset.pkg;sub='crypto'}
+  else if(b.dataset.cur){cur=b.dataset.cur;localStorage.setItem('cur',cur)}
+  else if(act==='support'){T.openTelegramLink(me.support);return}
+  else if(act==='paid'){
+    const r=await sb.rpc('app_buy_crypto',{p_auth:auth,p_package:sel,p_txid:$('#tx').value.trim()});
+    if(r.error){fail(r);return}
+    me=r.data;
+    sub=null;
+    tab='shop';
+    T.showAlert('Payment submitted. The package activates after confirmation.');
+  }
   else if(b.dataset.av){
-    const r=await sb.rpc('app_set_photo',{p_tg:tu.id,p_avatar:+b.dataset.av});
+    const r=await sb.rpc('app_set_photo',{p_auth:auth,p_avatar:+b.dataset.av});
     if(r.error){fail(r);return}
     me=r.data;
     sub=null;
   }
   else if(act==='prof'){
-    const r=await sb.rpc('app_set_profile',{p_tg:tu.id,p_email:$('#em').value.trim(),p_wallet:$('#wa').value.trim()});
+    const r=await sb.rpc('app_set_profile',{p_auth:auth,p_email:$('#em').value.trim(),p_wallet:$('#wa').value.trim()});
     if(r.error){fail(r);return}
     me=r.data;
     T.showAlert('Saved');
   }
   else if(act==='pin'){
-    const r=await sb.rpc('app_set_pin',{p_tg:tu.id,p_old:$('#op')?$('#op').value:null,p_new:$('#np').value});
+    const r=await sb.rpc('app_set_pin',{p_auth:auth,p_old:$('#op')?$('#op').value:null,p_new:$('#np').value});
     if(r.error){fail(r);return}
     me=r.data;
     T.showAlert('PIN saved');
   }
   else if(act==='wd'){
-    const r=await sb.rpc('app_withdraw',{p_tg:tu.id,p_amount:amt,p_pin:$('#wpin').value});
+    const r=await sb.rpc('app_withdraw',{p_auth:auth,p_amount:amt,p_pin:$('#wpin').value});
     if(r.error){fail(r);return}
     me=r.data;
     amt=0;
@@ -226,11 +264,18 @@ document.addEventListener('click',async e=>{
     return;
   }
   else if(act==='ci'){
-    const r=await sb.rpc('app_checkin',{p_tg:tu.id});
+    const r=await sb.rpc('app_checkin',{p_auth:auth});
     if(r.error){T.showAlert('Check-in is not available yet');return}
     me=r.data;
   }
   view();
+});
+
+document.addEventListener('change',e=>{
+  if(e.target.id!=='lang')return;
+  document.cookie='googtrans=/en/'+e.target.value+';path=/';
+  localStorage.setItem('lang',e.target.value);
+  location.reload();
 });
 
 if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light');
@@ -238,7 +283,7 @@ if(localStorage.getItem('theme')==='light')document.documentElement.classList.ad
 (async()=>{
   const name=[tu.first_name,tu.last_name].filter(Boolean).join(' ');
   const [a,b,c]=await Promise.all([
-    sb.rpc('app_login',{p_tg:tu.id,p_name:name,p_username:tu.username||null,p_ref:T.initDataUnsafe.start_param||null}),
+    sb.rpc('app_login',{p_auth:auth,p_name:name,p_username:tu.username||null,p_ref:T.initDataUnsafe.start_param||null}),
     sb.from('packages').select('*').order('id'),
     sb.from('avatars').select('*').order('id')
   ]);
@@ -252,5 +297,6 @@ if(localStorage.getItem('theme')==='light')document.documentElement.classList.ad
   view();
 })();
 </script>
+<script src="https://translate.google.com/translate_a/element.js?cb=gt"></script>
 </body>
 </html>
