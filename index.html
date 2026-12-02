@@ -60,10 +60,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .sq{width:36px;height:36px;border:1px solid var(--silver)}
 .cap{font-size:12px;letter-spacing:.08em}
 .dv{font-size:18px;font-weight:600}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .link{word-break:break-all;font-size:13px;color:var(--mute)}
-.sw{background:var(--line);border:0;border-radius:12px;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
-.sw.on{background:var(--grad);color:var(--ink)}
 input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--text);font:inherit;margin-bottom:10px}
 input:focus{outline:2px solid var(--silver)}
 iframe.skiptranslate{display:none!important}
@@ -178,7 +175,6 @@ const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
 const wait=()=>{const s=Math.max(0,Math.floor((864e5-(Date.now()-new Date(me.last_checkin)))/1e3));return z2(Math.floor(s/3600))+'h '+z2(Math.floor(s%3600/60))+'m '+z2(s%60)+'s'};
 const streak=()=>me.last_checkin&&Date.now()-new Date(me.last_checkin)<1728e5?me.streak:0;
 const invite=()=>me.bot?'https://t.me/'+me.bot+'?startapp='+me.ref_code:me.ref_code;
-const date=d=>new Date(d).toLocaleString('en-GB');
 const lvl=n=>n>=50?3:n>=5?2:n>=1?1:0;
 const errs={'wrong pin':'Wrong PIN','invalid pin':'PIN must be 6 digits','insufficient balance':'Not enough balance','wallet or pin missing':'Set your wallet address and PIN in Settings first','empty message':'Write a message first'};
 const fail=r=>T.showAlert(errs[r.error.message]||r.error.message);
@@ -251,13 +247,14 @@ function openPhotos(){
   $('#modal').hidden=false;
 }
 
-const log=(title,f)=>bar('set',title)+'<div class="card">'+(me.history.filter(f).map(h=>row(esc(h.kind),date(h.at))).join('')||'<p class="mute">Nothing yet.</p>')+'</div>';
-const logins=()=>log('Log In',h=>h.kind==='login');
-const account=()=>log('Account History',h=>h.kind!=='login');
+const dev=h=>{try{const d=JSON.parse(h.detail||'{}');return [d.model,d.os,d.place].filter(Boolean).join(' · ')}catch(e){return ''}};
+const EVT={registered:'Account registered',password:'Password set or changed',pin:'PIN set or changed',email:'Email set or changed',wallet:'Crypto address set',withdraw:'Withdrawal requested',purchase:'Package purchase',stars:'Package bought with Stars',reinvest:'Package bought with reinvest'};
+const logins=()=>bar('set','Logins')+me.history.filter(h=>h.kind==='login').map(h=>'<div class="card"><div class="row"><b>'+stamp(h.at)+'</b><span>'+esc(h.ip||'-')+'</span></div><div class="mute">'+esc(dev(h))+'</div></div>').join('');
+const account=()=>bar('set','Account History')+'<div class="tl">'+me.history.filter(h=>h.kind!=='login').map(h=>'<div class="ti"><i></i><div><b>'+(EVT[h.kind]||esc(h.kind))+'</b><div class="mute">'+stamp(h.at)+'</div>'+(h.detail?'<div class="link">'+esc(h.detail)+'</div>':'')+'</div></div>').join('')+'</div>';
 
 function support(){
-  const msgs=me.chat.map(m=>'<div class="card" style="'+(m.admin?'':'margin-left:32px')+'"><div class="mute">'+(m.admin?'Support':'You')+' · '+date(m.at)+'</div>'+esc(m.body)+'</div>').join('')||'<p class="mute">Write your first message.</p>';
-  return bar('set','Support')+msgs+'<input id="sm" placeholder="Message"><button class="btn" data-act="ssend">Send</button>';
+  const msgs=chat.map(m=>'<div class="msg'+(m.admin?'':' me')+'">'+(m.image?'<img src="'+esc(m.image)+'" alt="">':'')+(m.body?'<p>'+esc(m.body)+'</p>':'')+'<span>'+stamp(m.at).slice(11,16)+'</span></div>').join('')||'<p class="mute c">Write your first message.</p>';
+  return bar('set','Support')+'<div class="chat">'+msgs+'</div><div class="compose"><label class="clip">'+clipI+'<input type="file" accept="image/*" id="simg" hidden></label><input id="sm" placeholder="Message"><button class="round" data-act="ssend" aria-label="Send">'+sendI+'</button></div>';
 }
 
 function crypto(){
@@ -363,6 +360,7 @@ function set(){
 function view(){
   const v=sub||tab;
   $('#v').innerHTML={profile,checkin,wallet,logins,account,support,crypto,shop,dash,net,set}[v]();
+  if(v==='support')window.scrollTo(0,document.body.scrollHeight);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
 }
 
@@ -376,12 +374,24 @@ document.addEventListener('input',e=>{
   });
 });
 
+document.addEventListener('input',e=>{
+  const i=e.target;
+  if(i.id==='em'||i.id==='lid')i.value=i.value.toLowerCase().replace(/[^a-z0-9@._+-]/g,'');
+  else if(['po','pn','lpw'].includes(i.id))i.value=i.value.replace(/[^!-~]/g,'');
+  else if(i.id==='wa')i.value=i.value.replace(/\s/g,'');
+  else if(i.id==='lq')langList();
+});
+
 const savePrefs=()=>sb.rpc('app_set_prefs',{p_auth:auth,p_theme:document.documentElement.classList.contains('light')?'light':'dark',p_hide:hide,p_cur:cur,p_lang:lang});
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av],[data-pkg],[data-cur],[data-star],[data-eye],[data-buy],[data-reinv]');
+  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av],[data-pkg],[data-cur],[data-star],[data-eye],[data-buy],[data-reinv],[data-mem],[data-lang]');
   if(!b)return;
   const go=b.dataset.go,act=b.dataset.act;
+  if(go==='support'){
+    const c=await sb.rpc('app_chat',{p_auth:auth});
+    chat=c.data||[];
+  }
   if(['checkin','wallet','logins','account','support'].includes(go))sub=go;
   else if(go){tab=go;sub=null}
   else if(b.dataset.eye)masked.has(b.dataset.eye)?masked.delete(b.dataset.eye):masked.add(b.dataset.eye);
@@ -397,11 +407,11 @@ document.addEventListener('click',async e=>{
     T.showAlert('Package activated');
   }
   else if(b.dataset.pkg){sel=+b.dataset.pkg;sub='crypto';$('#modal').hidden=true}
-  else if(b.dataset.cur){cur=b.dataset.cur;savePrefs()}
+  else if(b.dataset.cur){cur=b.dataset.cur;savePrefs();$('#modal').hidden=true}
   else if(act==='ssend'){
-    const r=await sb.rpc('app_support_send',{p_auth:auth,p_body:$('#sm').value});
+    const r=await sb.rpc('app_support_send',{p_auth:auth,p_body:$('#sm').value,p_image:null});
     if(r.error){fail(r);return}
-    me=r.data;
+    chat=r.data;
   }
   else if(b.dataset.star){
     $('#modal').hidden=true;
@@ -431,12 +441,44 @@ document.addEventListener('click',async e=>{
     me=r.data;
     $('#modal').hidden=true;
   }
-  else if(act==='prof'){
-    const r=await sb.rpc('app_set_profile',{p_auth:auth,p_email:$('#em').value.trim(),p_wallet:$('#wa').value.trim(),p_password:$('#pw').value.trim()});
+  else if(act==='acc'){
+    const r=await sb.rpc('app_set_account',{p_auth:auth,p_email:$('#em').value,p_old:$('#po')?$('#po').value:null,p_new:$('#pn').value});
     if(r.error){fail(r);return}
     me=r.data;
     T.showAlert('Saved');
   }
+  else if(act==='wsave'){
+    const w=$('#wa').value;
+    if(!/^(T[1-9A-HJ-NP-Za-km-z]{33}|0x[0-9a-fA-F]{40})$/.test(w)){T.showAlert('Enter a valid USDT address (TRC20 or ERC20/BEP20)');return}
+    pend=w;
+    openPin();
+    return;
+  }
+  else if(act==='wconf'){
+    const r=await sb.rpc('app_set_wallet',{p_auth:auth,p_wallet:pend,p_pin:$('#cpin').value});
+    if(r.error){fail(r);return}
+    me=r.data;
+    $('#modal').hidden=true;
+    T.showAlert('Address saved');
+  }
+  else if(act==='login'){openLogin();return}
+  else if(act==='lgo'){
+    const r=await sb.rpc('app_account_login',{p_auth:auth,p_id:$('#lid').value,p_pass:$('#lpw').value});
+    if(r.error){fail(r);return}
+    me=r.data;
+    $('#modal').hidden=true;
+    T.showAlert('Logged in');
+  }
+  else if(act==='lang'){openLang();return}
+  else if(act==='curm'){openCur();return}
+  else if(b.dataset.lang){
+    lang=b.dataset.lang;
+    await savePrefs();
+    document.cookie='googtrans=/en/'+lang+';path=/';
+    location.reload();
+    return;
+  }
+  else if(b.dataset.mem){openMember(+b.dataset.mem);return}
   else if(act==='pin'){
     const r=await sb.rpc('app_set_pin',{p_auth:auth,p_old:$('#op')?$('#op').value:null,p_new:$('#np').value});
     if(r.error){fail(r);return}
@@ -458,7 +500,8 @@ document.addEventListener('click',async e=>{
     return;
   }
   else if(act==='send'){
-    T.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(invite()));
+    if(navigator.share)navigator.share({url:invite()}).catch(()=>{});
+    else T.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(invite()));
     return;
   }
   else if(act==='ci'){
@@ -469,14 +512,40 @@ document.addEventListener('click',async e=>{
   view();
 });
 
-document.addEventListener('change',async e=>{
-  if(e.target.id!=='lang')return;
-  lang=e.target.value;
-  await savePrefs();
-  document.cookie='googtrans=/en/'+lang+';path=/';
-  location.reload();
+const shrink=f=>new Promise(res=>{
+  const img=new Image();
+  img.onload=()=>{
+    const s=Math.min(1,800/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*s);
+    c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    res(c.toDataURL('image/jpeg',0.7));
+  };
+  img.src=URL.createObjectURL(f);
 });
 
+async function logDevice(){
+  const d={os:T.platform+' '+T.version,model:(navigator.userAgent.match(/\(([^)]+)\)/)||[])[1]||'',place:Intl.DateTimeFormat().resolvedOptions().timeZone};
+  try{
+    const h=await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion']);
+    d.model=h.model||d.model;
+    d.os=(h.platform||T.platform)+' '+(h.platformVersion||'');
+  }catch(e){}
+  try{
+    const g=await(await fetch('https://ipapi.co/json/')).json();
+    d.place=[g.city,g.country_name].filter(Boolean).join(', ')||d.place;
+  }catch(e){}
+  sb.rpc('app_device',{p_auth:auth,p_info:JSON.stringify(d)});
+}
+
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='simg'||!e.target.files.length)return;
+  const r=await sb.rpc('app_support_send',{p_auth:auth,p_body:$('#sm').value,p_image:await shrink(e.target.files[0])});
+  if(r.error){fail(r);return}
+  chat=r.data;
+  view();
+});
 
 (async()=>{
   const name=[tu.first_name,tu.last_name].filter(Boolean).join(' ');
@@ -505,6 +574,7 @@ document.addEventListener('change',async e=>{
   loadFx().then(view);
   setInterval(loadFx,60000);
   setInterval(tick,1000);
+  logDevice();
 })();
 </script>
 </body>
