@@ -6,56 +6,70 @@
 <title>OneAI</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0d0f12;--card:#161a20;--line:#262c36;--text:#e8ecf1;--mute:#8b95a3;--gold:#e2b857;--ink:#0d0f12}
-:root.light{--bg:#f2f3f5;--card:#fff;--line:#e1e4e9;--text:#14181d;--mute:#667080;--gold:#a87a10;--ink:#fff}
+:root{--bg:#0a1020;--card:#131c33;--line:#222e4e;--text:#eef2ff;--mute:#8f9bb8;--accent:#4f8cff;--grad:linear-gradient(135deg,#3b82f6,#6366f1);--ink:#fff;--sep:#9aa7c7;--shadow:0 12px 32px rgba(2,6,20,.45);--tint:rgba(79,140,255,.16);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+:root.light{--bg:#eef2fa;--card:#fff;--line:#e4e9f4;--text:#0e1a35;--mute:#6a7793;--accent:#2563eb;--grad:linear-gradient(135deg,#2563eb,#4f46e5);--sep:#b7c0d6;--shadow:0 12px 32px rgba(30,50,100,.12);--tint:rgba(37,99,235,.10)}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 16px 104px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
+body{background:radial-gradient(120% 60% at 50% -10%,var(--tint),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:18px 16px 112px;top:0!important}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}
 .mute{color:var(--mute)}
 .c{text-align:center}
-.big{font-size:44px;font-weight:700;letter-spacing:-1px;color:var(--gold);line-height:1.1}
-.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.ph{width:76px;height:76px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:28px;font-weight:700;overflow:hidden;flex:none;color:var(--text);padding:0}
+.big{font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1.1;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.idbox{display:flex;align-items:baseline;gap:10px}
+.ph{width:76px;height:76px;border-radius:22px;background:var(--line);border:0;display:grid;place-items:center;font-size:28px;font-weight:700;overflow:hidden;flex:none;color:var(--text);padding:0;cursor:pointer;box-shadow:var(--shadow)}
 .ph img{width:100%;height:100%;object-fit:cover}
-.eye{background:none;border:0;color:var(--mute);cursor:pointer;display:block;margin:0 0 4px auto}
-.btn{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;background:var(--gold);color:var(--ink);cursor:pointer}
-.btn:disabled{opacity:.4}
-.back{background:none;border:0;color:var(--mute);font:inherit;padding:0 0 12px;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:16px 0}
-.grid i{font:normal 8px/1 system-ui;display:grid;place-items:center;aspect-ratio:1;border-radius:4px;background:var(--line);color:var(--mute)}
-.grid i.on{background:var(--gold);color:var(--ink)}
+.list{padding:4px 16px}
+.irow{position:relative;display:flex;align-items:center;gap:12px;padding:15px 0}
+.irow+.irow::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--sep),transparent)}
+.val{flex:1;text-align:right;overflow-wrap:anywhere}
+.eye{background:none;border:0;color:var(--mute);cursor:pointer;display:grid;place-items:center;padding:0}
+.stack{display:grid;gap:12px}
+.btn{width:100%;border:0;border-radius:18px;padding:16px;font:inherit;font-weight:600;background:var(--grad);color:var(--ink);cursor:pointer;box-shadow:0 10px 24px rgba(79,110,255,.30)}
+.btn:disabled{opacity:.4;box-shadow:none}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.ttl{font-size:20px}
+.x{width:42px;height:42px;border-radius:14px;border:0;background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;aspect-ratio:1;overflow-y:auto;max-width:360px;margin:18px auto;padding:12px;background:var(--card);border-radius:26px;box-shadow:var(--shadow)}
+.cal i{aspect-ratio:1;display:grid;place-items:center;font:normal 600 13px/1 var(--font);border-radius:12px;background:var(--line);color:var(--mute)}
+.cal i.on{background:var(--grad);color:var(--ink)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tiles .card{margin:0}
 .tiles b{display:block;font-size:18px;margin-top:4px}
 .pkg{display:flex;gap:12px}
-.pkg .ph{width:64px;height:64px}
+.pkg .ph{width:64px;height:64px;border-radius:18px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .link{word-break:break-all;font-size:13px;color:var(--mute)}
-.sw{background:var(--line);border:0;border-radius:12px;color:var(--text);padding:6px 14px;font:inherit;cursor:pointer}
-.sw.on{background:var(--gold);color:var(--ink)}
-input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font:inherit;margin-bottom:8px}
-input:focus{outline:2px solid var(--gold)}
+.sw{background:var(--line);border:0;border-radius:14px;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.sw.on{background:var(--grad);color:var(--ink)}
+input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--text);font:inherit;margin-bottom:10px}
+input:focus{outline:2px solid var(--accent)}
 iframe.skiptranslate{display:none!important}
-body{top:0!important}
-.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pick .ph{width:100%;height:auto;aspect-ratio:1}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pick .ph{width:100%;height:auto;aspect-ratio:1;box-shadow:none}
 .amts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .amts .sw{padding:12px 0}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px}
-nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 0;border-radius:16px;font:inherit;font-size:12px;cursor:pointer}
-nav button.on{color:var(--ink);background:var(--gold)}
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(4,8,20,.6);backdrop-filter:blur(6px)}
+.sheet{position:relative;width:100%;max-width:360px;max-height:80vh;overflow-y:auto;background:var(--card);border-radius:28px;padding:64px 18px 18px;box-shadow:var(--shadow)}
+.sheet .x{position:absolute;top:14px;right:14px;box-shadow:none;background:var(--line)}
+nav{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;background:var(--card);border-radius:28px;padding:8px;box-shadow:var(--shadow)}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:8px 0;border-radius:20px;font:inherit;font-size:11px;display:grid;justify-items:center;gap:3px;cursor:pointer}
+nav button.on{color:var(--accent);background:var(--tint)}
+nav svg{width:22px;height:22px}
 </style>
 </head>
 <body>
 <main id="v"></main>
+<div id="modal" hidden></div>
 <nav>
-<button data-go="profile">Profile</button>
-<button data-go="shop">Shop</button>
-<button data-go="dash">Dashboard</button>
-<button data-go="net">Network</button>
-<button data-go="set">Settings</button>
+<button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</button>
+<button data-go="shop"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 016 0"/></svg>Shop</button>
+<button data-go="dash"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</button>
+<button data-go="net"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c3 0 5 1.6 5 4"/></svg>Network</button>
+<button data-go="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
 </nav>
 <div id="gt_el" hidden></div>
 <script>
@@ -84,7 +98,8 @@ const auth=(()=>{
 let lang='en';
 const langs=[['en','English'],['bg','Български'],['ru','Русский'],['es','Español'],['de','Deutsch'],['fr','Français'],['tr','Türkçe'],['ar','العربية'],['zh-CN','中文']];
 function gt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'gt_el')}
-let me,pk=[],av=[],amt=0,sel=0,cur='USDT',tab='profile',sub=null,mask=false;
+let me,pk=[],av=[],amt=0,sel=0,cur='USDT',tab='profile',sub=null;
+const masked=new Set();
 let hide=false;
 let fx={};
 const $=s=>document.querySelector(s);
@@ -95,7 +110,6 @@ const rate=c=>+fx[({'$':'USD','€':'EUR','£':'GBP','¥':'JPY'})[c]];
 const money=n=>cur==='USDT'||!rate(cur)?usdt(n):cur+num(n*rate(cur));
 const loadFx=()=>fetch('https://api.coinbase.com/v2/exchange-rates?currency=USDT').then(r=>r.json()).then(j=>{fx=j.data.rates}).catch(()=>{});
 const bal=n=>hide?'••••':money(n);
-const shown=v=>mask?'•'.repeat(String(v).length):esc(v);
 const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
 const wait=()=>{const ms=864e5-(Date.now()-new Date(me.last_checkin));return Math.floor(ms/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m'};
 const streak=()=>me.last_checkin&&Date.now()-new Date(me.last_checkin)<1728e5?me.streak:0;
@@ -104,29 +118,32 @@ const date=d=>new Date(d).toLocaleString('en-GB');
 const lvl=n=>n>=50?3:n>=5?2:n>=1?1:0;
 const errs={'wrong pin':'Wrong PIN','invalid pin':'PIN must be 6 digits','insufficient balance':'Not enough balance','wallet or pin missing':'Set your wallet address and PIN in Settings first','empty message':'Write a message first'};
 const fail=r=>T.showAlert(errs[r.error.message]||r.error.message);
-const eye='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const eyeOn='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const eyeOff='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+const XI='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const bar=(to,t)=>'<div class="bar"><b class="ttl">'+t+'</b><button class="x" data-go="'+to+'" aria-label="Close">'+XI+'</button></div>';
 const row=(k,v)=>'<div class="row"><span class="mute">'+k+'</span><span>'+v+'</span></div>';
 
 function profile(){
   const info=[
-    ['Email',me.email||'Not set'],
-    ['Username',me.username?'@'+me.username:'Not set'],
-    ['Invited by',me.inviter||'None'],
-    ['Registered',new Date(me.created_at).toLocaleDateString('en-GB')],
-    ['Active package',me.package||'None']
-  ].map(r=>row(r[0],shown(r[1]))).join('');
+    ['email','Email',me.email||'Not set'],
+    ['user','Username',me.username?'@'+me.username:'Not set'],
+    ['inv','Invited by',me.inviter||'None'],
+    ['reg','Registered',new Date(me.created_at).toLocaleDateString('en-GB')],
+    ['pkg','Active package',me.package||'None']
+  ].map(r=>'<div class="irow"><span class="mute">'+r[1]+'</span><span class="val">'+(masked.has(r[0])?'••••••':esc(r[2]))+'</span><button class="eye" data-eye="'+r[0]+'" aria-label="Hide">'+(masked.has(r[0])?eyeOff:eyeOn)+'</button></div>').join('');
   const photo=me.photo?'<img src="'+esc(me.photo)+'" alt="">':esc((me.name||'?').charAt(0).toUpperCase());
-  return '<div class="head"><div><div class="mute">ID</div><div class="big">'+me.code+'</div></div><button class="ph" data-go="photos" aria-label="Choose photo">'+photo+'</button></div>'+
-    '<div class="card"><button class="eye" data-act="eye" aria-label="Mask details">'+eye+'</button>'+info+'</div>'+
-    '<div class="pair"><button class="btn" data-go="checkin">Check-In</button><button class="btn" data-go="wallet">Wallet</button></div>';
+  return '<div class="hero"><div class="idbox"><span class="mute">ID</span><b class="big">'+me.code+'</b></div><button class="ph" data-act="photos" aria-label="Change photo">'+photo+'</button></div>'+
+    '<div class="card list">'+info+'</div>'+
+    '<div class="stack"><button class="btn" data-go="checkin">Check-In</button><button class="btn" data-go="wallet">Wallet</button></div>';
 }
 
 function checkin(){
   const s=streak();
   const cells=Array.from({length:365},(_,i)=>'<i class="'+(i<s?'on':'')+'">'+(i+1)+'</i>').join('');
-  return '<button class="back" data-go="profile">Back</button>'+
+  return bar('profile','Check-In')+
     '<div class="c"><div class="big">'+s+'</div><div class="mute">days checked in</div></div>'+
-    '<div class="grid">'+cells+'</div>'+
+    '<div class="cal">'+cells+'</div>'+
     '<button class="btn" data-act="ci"'+(can()?'':' disabled')+'>Check In Now</button>'+
     (can()?'':'<p class="mute c" style="margin-top:8px">Next check-in in '+wait()+'</p>')+
     '<div class="card" style="margin-top:16px">'+
@@ -140,7 +157,7 @@ function wallet(){
   const fee=Date.now()-new Date(me.created_at)>3456e6?5:10;
   const amts=[10,20,30,40,50,100,150,200,500,1000,5000,10000].map(x=>'<button class="sw'+(x===amt?' on':'')+'" data-amt="'+x+'">'+x.toLocaleString('en-US')+'</button>').join('');
   const hist=me.transactions.map(t=>row(esc(t.kind)+' · '+esc(t.status),usdt(t.amount))).join('')||'<p class="mute">No transactions yet.</p>';
-  return '<button class="back" data-go="profile">Back</button>'+
+  return bar('profile','Wallet')+
     '<div class="card"><div class="mute">Balance</div><b>'+bal(me.balance)+'</b></div>'+
     '<div class="amts">'+amts+'</div>'+
     '<div class="card">'+row('Withdrawal fee',fee+'%')+(amt?row('You receive',usdt(amt*(100-fee)/100)):'')+'</div>'+
@@ -149,22 +166,23 @@ function wallet(){
     '<div class="card" style="margin-top:16px">'+hist+'</div>';
 }
 
-function photos(){
-  return '<button class="back" data-go="profile">Back</button>'+(av.length?'<div class="pick">'+av.map(x=>'<button class="ph" data-av="'+x.id+'"><img src="'+esc(x.url)+'" alt=""></button>').join('')+'</div>':'<p class="mute">No photos available yet.</p>');
+function openPhotos(){
+  $('#modal').innerHTML='<div class="ov"><div class="sheet"><button class="x" data-act="closem" aria-label="Close">'+XI+'</button>'+(av.length?'<div class="pick">'+av.map(x=>'<button class="ph" data-av="'+x.id+'"><img src="'+esc(x.url)+'" alt=""></button>').join('')+'</div>':'<p class="mute c">No photos available yet.</p>')+'</div></div>';
+  $('#modal').hidden=false;
 }
 
-const log=(title,f)=>'<button class="back" data-go="set">Back</button><div class="card"><div class="mute">'+title+'</div>'+(me.history.filter(f).map(h=>row(esc(h.kind),date(h.at))).join('')||'<p class="mute">Nothing yet.</p>')+'</div>';
+const log=(title,f)=>bar('set',title)+'<div class="card">'+(me.history.filter(f).map(h=>row(esc(h.kind),date(h.at))).join('')||'<p class="mute">Nothing yet.</p>')+'</div>';
 const logins=()=>log('Log In',h=>h.kind==='login');
 const account=()=>log('Account History',h=>h.kind!=='login');
 
 function support(){
   const msgs=me.chat.map(m=>'<div class="card" style="'+(m.admin?'':'margin-left:32px')+'"><div class="mute">'+(m.admin?'Support':'You')+' · '+date(m.at)+'</div>'+esc(m.body)+'</div>').join('')||'<p class="mute">Write your first message.</p>';
-  return '<button class="back" data-go="set">Back</button>'+msgs+'<input id="sm" placeholder="Message"><button class="btn" data-act="ssend">Send</button>';
+  return bar('set','Support')+msgs+'<input id="sm" placeholder="Message"><button class="btn" data-act="ssend">Send</button>';
 }
 
 function crypto(){
   const p=pk.find(x=>x.id===sel);
-  return '<button class="back" data-go="shop">Back</button><div class="card"><b>'+esc(p.name)+'</b>'+row('Amount',usdt(p.price))+'<div class="mute">Send USDT to</div><div class="link">'+esc(me.deposit||'Address not set yet')+'</div></div>'+
+  return bar('shop','Crypto payment')+'<div class="card"><b>'+esc(p.name)+'</b>'+row('Amount',usdt(p.price))+'<div class="mute">Send USDT to</div><div class="link">'+esc(me.deposit||'Address not set yet')+'</div></div>'+
     '<input id="tx" placeholder="Transaction ID (optional)"><button class="btn" data-act="paid">I have paid</button>';
 }
 
@@ -218,19 +236,21 @@ function set(){
 
 function view(){
   const v=sub||tab;
-  $('#v').innerHTML={profile,checkin,wallet,photos,logins,account,support,crypto,shop,dash,net,set}[v]();
+  $('#v').innerHTML={profile,checkin,wallet,logins,account,support,crypto,shop,dash,net,set}[v]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
 }
 
 const savePrefs=()=>sb.rpc('app_set_prefs',{p_auth:auth,p_theme:document.documentElement.classList.contains('light')?'light':'dark',p_hide:hide,p_cur:cur,p_lang:lang});
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av],[data-pkg],[data-cur],[data-star]');
+  const b=e.target.closest('[data-go],[data-act],[data-amt],[data-av],[data-pkg],[data-cur],[data-star],[data-eye]');
   if(!b)return;
   const go=b.dataset.go,act=b.dataset.act;
-  if(['checkin','wallet','photos','logins','account','support'].includes(go))sub=go;
+  if(['checkin','wallet','logins','account','support'].includes(go))sub=go;
   else if(go){tab=go;sub=null}
-  else if(act==='eye')mask=!mask;
+  else if(b.dataset.eye)masked.has(b.dataset.eye)?masked.delete(b.dataset.eye):masked.add(b.dataset.eye);
+  else if(act==='photos'){openPhotos();return}
+  else if(act==='closem'){$('#modal').hidden=true;return}
   else if(b.dataset.amt)amt=+b.dataset.amt;
   else if(b.dataset.pkg){sel=+b.dataset.pkg;sub='crypto'}
   else if(b.dataset.cur){cur=b.dataset.cur;savePrefs()}
@@ -264,7 +284,7 @@ document.addEventListener('click',async e=>{
     const r=await sb.rpc('app_set_photo',{p_auth:auth,p_avatar:+b.dataset.av});
     if(r.error){fail(r);return}
     me=r.data;
-    sub=null;
+    $('#modal').hidden=true;
   }
   else if(act==='prof'){
     const r=await sb.rpc('app_set_profile',{p_auth:auth,p_email:$('#em').value.trim(),p_wallet:$('#wa').value.trim(),p_password:$('#pw').value.trim()});
