@@ -73,10 +73,7 @@ async function call(path,opt){
     return {data:null,error:{message:'No connection'}};
   }
 }
-const sb={
-  rpc:(f,x)=>call('/rpc/'+f,{method:'POST',body:JSON.stringify(x)}),
-  from:t=>({select:()=>({order:c=>call('/'+t+'?select=*&order='+c)})})
-};
+const sb={rpc:(f,x)=>call('/rpc/'+f,{method:'POST',body:JSON.stringify(x)})};
 const tu=T.initDataUnsafe.user||{};
 const auth=(()=>{
   const p=new URLSearchParams(T.initData);
@@ -89,12 +86,14 @@ const langs=[['en','English'],['bg','Български'],['ru','Русский'
 function gt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'gt_el')}
 let me,pk=[],av=[],amt=0,sel=0,cur='USDT',tab='profile',sub=null,mask=false;
 let hide=false;
+let fx={};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const usdt=n=>num(n)+' USDT';
-const rate=c=>c==='USDT'||c==='$'?1:+me.rates['rate_'+({'€':'eur','£':'gbp','¥':'jpy'})[c]];
-const money=n=>cur==='USDT'?usdt(n):cur+num(n*rate(cur));
+const rate=c=>+fx[({'$':'USD','€':'EUR','£':'GBP','¥':'JPY'})[c]];
+const money=n=>cur==='USDT'||!rate(cur)?usdt(n):cur+num(n*rate(cur));
+const loadFx=()=>fetch('https://api.coinbase.com/v2/exchange-rates?currency=USDT').then(r=>r.json()).then(j=>{fx=j.data.rates}).catch(()=>{});
 const bal=n=>hide?'••••':money(n);
 const shown=v=>mask?'•'.repeat(String(v).length):esc(v);
 const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
@@ -316,13 +315,12 @@ document.addEventListener('change',async e=>{
 
 (async()=>{
   const name=[tu.first_name,tu.last_name].filter(Boolean).join(' ');
-  const [a,b,c]=await Promise.all([
+  const [a,b]=await Promise.all([
     sb.rpc('app_login',{p_auth:auth,p_name:name,p_username:tu.username||null,p_ref:T.initDataUnsafe.start_param||null}),
-    sb.from('packages').select('*').order('id'),
-    sb.from('avatars').select('*').order('id')
+    sb.rpc('app_assets',{})
   ]);
-  if(a.error||b.error||c.error){
-    $('#v').innerHTML='<p class="mute c">'+esc((a.error||b.error||c.error).message)+'</p>';
+  if(a.error||b.error){
+    $('#v').innerHTML='<p class="mute c">'+esc((a.error||b.error).message)+'</p>';
     return;
   }
   me=a.data;
@@ -336,9 +334,11 @@ document.addEventListener('change',async e=>{
     s.src='https://translate.google.com/translate_a/element.js?cb=gt';
     document.body.appendChild(s);
   }
-  pk=b.data;
-  av=c.data;
+  pk=b.data.packages;
+  av=b.data.avatars;
   view();
+  loadFx().then(view);
+  setInterval(loadFx,60000);
 })();
 </script>
 </body>
