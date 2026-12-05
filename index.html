@@ -6,8 +6,8 @@
 <title>OneAI</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#000;--fill:#0b0e13;--line:rgba(201,206,214,.24);--text:#f5f7fa;--mute:#8e97a6;--blue:#2f6bff;--ice:#9dbcff;--ok:#43d19e;--bad:#f0706f;--tint:rgba(47,107,255,.16);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-:root.light{--bg:#fff;--fill:#eef1f6;--line:rgba(84,94,112,.3);--text:#0a0c10;--mute:#5f6b7d;--ice:#2457d6;--ok:#1f9d6e;--bad:#d64545;--tint:rgba(47,107,255,.1)}
+:root{--bg:#000;--sil:#c9ced6;--silt:rgba(201,206,214,.18);--fill:#0b0e13;--line:rgba(201,206,214,.24);--text:#f5f7fa;--mute:#8e97a6;--blue:#2f6bff;--ice:#9dbcff;--ok:#43d19e;--bad:#f0706f;--tint:rgba(47,107,255,.16);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+:root.light{--bg:#fff;--sil:#8a93a3;--silt:rgba(84,94,112,.14);--fill:#eef1f6;--line:rgba(84,94,112,.3);--text:#0a0c10;--mute:#5f6b7d;--ice:#2457d6;--ok:#1f9d6e;--bad:#d64545;--tint:rgba(47,107,255,.1)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--text);font:0.9375rem/1.45 var(--font);font-variant-numeric:tabular-nums;padding:calc(76px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));min-height:100vh;top:0!important}
@@ -19,11 +19,11 @@ iframe.skiptranslate{display:none!important}
 #drawer{position:fixed;inset:0;z-index:30;visibility:hidden;transition:visibility .28s}
 #drawer.open{visibility:visible}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);opacity:0;transition:opacity .28s}
-.side{position:absolute;top:0;bottom:0;left:0;width:min(78vw,320px);display:flex;flex-direction:column;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);border-right:1px solid var(--line);transform:translateX(-100%);transition:transform .28s ease}
+.side{position:absolute;top:0;bottom:0;left:0;width:50vw;min-width:172px;max-width:300px;display:flex;flex-direction:column;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);border-right:1px solid var(--line);transform:translateX(-100%);transition:transform .28s ease}
 #drawer.open .scrim{opacity:1}
 #drawer.open .side{transform:none}
 .side button{width:100%;padding:17px 24px;border:0;border-left:3px solid transparent;background:none;text-align:left;font:500 1.0625rem/1.2 var(--font)}
-.side button.on{color:var(--ice);border-left-color:var(--blue);background:var(--tint)}
+.side button.on{color:var(--text);border-left-color:var(--sil);background:var(--silt)}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}
@@ -86,19 +86,22 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
 .stat{border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:8px;align-content:start}
 .stat b{font:600 1.375rem/1.15 var(--font);overflow-wrap:anywhere}
 .stat:last-child:nth-child(odd){grid-column:1/-1}
-.tile{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:12px 14px;background:none;border:1px solid var(--line);border-radius:18px;text-align:left}
+.tile{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:12px 14px;background:none;border:1px solid var(--line);border-radius:18px;text-align:left;width:100%;margin-bottom:12px}
 .tile b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile.span{grid-column:1/-1}
 .fl{font-size:1.375rem;line-height:1}
 .tog{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none}
 .tog i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:left .2s}
 .tog.on{background:var(--blue)}
 .tog.on i{left:19px;background:#fff}
+.size{display:grid;gap:14px}
+.sample{display:grid;gap:4px}
+.sample span{color:var(--mute)}
 .fs{display:flex;align-items:center;gap:10px}
-.step{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;font-weight:600;padding:0}
+.step{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:none;font-weight:600;padding:0}
+.step.sm{font-size:.8125rem}
+.step.lg{font-size:1.5rem}
 .step:disabled{opacity:.35}
-.pc{min-width:46px;text-align:center}
-.rows{padding:4px 18px}
+.pc{min-width:52px;text-align:center}
 .li{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 2px;text-align:left}
 .li b{flex:1;font-weight:500}
 .li:last-child{border:0}
@@ -131,14 +134,17 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
 .clip{width:48px;height:48px;display:grid;place-items:center;color:var(--ice);flex:none}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .pick .ph{width:100%;height:auto;aspect-ratio:1}
-.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(0,0,0,.6);backdrop-filter:blur(8px)}
-.sheet{width:100%;max-height:86vh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+html:has(#modal:not([hidden])),html:has(#modal:not([hidden])) body{overflow:hidden}
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);overscroll-behavior:contain;touch-action:none}
+.sheet{width:100%;max-height:86vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet.half{height:50vh;max-height:50vh}
+.sheet.half .x{margin-left:0}
 </style>
 </style>
 </style>
 </head>
 <body>
-<header class="top"><button class="menu" data-act="menu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+<header class="top"><button class="menu" data-act="menu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="menu" id="back" data-go="profile" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></header>
 <main id="v"></main>
 <div id="modal" hidden></div>
 <div id="drawer">
@@ -147,10 +153,10 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
 <button data-go="dash">Dashboard</button>
 <button data-go="profile">Profile</button>
 <button data-go="shop">Plan</button>
-<button data-go="checkin">Check In</button>
+<button data-go="net">Network</button>
+<button data-go="checkin">Check-In</button>
 <button data-go="wallet">Wallet</button>
 <button data-go="support">Support</button>
-<button data-go="net">Network</button>
 </aside>
 </div>
 <div id="gt_el" hidden></div>
@@ -226,7 +232,7 @@ const pinBox=id=>'<div class="pin"><i></i><i></i><i></i><i></i><i></i><i></i><in
 const states={done:'Approved',pending:'Pending',rejected:'Rejected'};
 
 const GOALS=[['7','Log in for a total of 7 days to get a 5 USDT Bonus!'],['40','Log in for 40 days to get -5% withdrawal fee'],['180','Log in for 180 days to get free AI 1'],['365','Log in for 365 days to get a new iPhone 17 Pro Max']];
-const sheet=(t,h)=>{$('#modal').innerHTML='<div class="ov"><div class="sheet"><div class="bar">'+(t?'<b class="ttl">'+t+'</b>':'')+'<button class="x" data-act="closem" aria-label="Close">'+XI+'</button></div>'+h+'</div></div>';$('#modal').hidden=false};
+const sheet=(t,h,c)=>{$('#modal').innerHTML='<div class="ov"><div class="sheet'+(c?' '+c:'')+'"><div class="bar">'+(t?'<b class="ttl">'+t+'</b>':'')+'<button class="x" data-act="closem" aria-label="Close">'+XI+'</button></div>'+h+'</div></div>';$('#modal').hidden=false};
 
 const txCard=t=>'<div class="tx"><div class="txr"><b>#'+t.n+'</b><b>'+t.ref+'</b></div>'+
   '<div class="txr"><span class="mute">State</span><b class="s-'+t.status+'">'+states[t.status]+'</b></div>'+
@@ -252,18 +258,34 @@ function profile(){
   const photo=me.photo?'<img src="'+esc(me.photo)+'" alt="">':esc((me.name||'?').charAt(0).toUpperCase());
   return '<div class="card hero"><button class="ph" data-act="photos" aria-label="Change photo">'+photo+'</button><div class="idl"><span>ID</span><span>'+me.code+'</span></div></div>'+
     '<div class="card">'+info+'</div>'+
-    '<div class="card rows"><button class="li" data-act="prefs"><b>Preferences</b>'+chev+'</button></div>'+
-    '<div class="card"><input id="wa" placeholder="USDT address" value="'+esc(me.wallet||'')+'"><button class="btn" data-act="wsave">Save address</button></div>'+
+    '<button class="tile" data-go="prefs"><b>Preferences</b>'+chev+'</button>'+
+    '<button class="tile" data-go="secret"><b>Secret settings</b>'+chev+'</button>'+
+    '<button class="tile" data-go="logins"><b>Logins</b>'+chev+'</button>'+
+    '<button class="tile" data-go="account"><b>Account History</b>'+chev+'</button>';
+}
+
+function prefs(){
+  const light=document.documentElement.classList.contains('light');
+  const L=langs.find(l=>l[0]===lang)||langs[0];
+  return '<button class="tile" data-act="lang"><span class="fl">'+L[1]+'</span><b>'+L[2]+'</b>'+chev+'</button>'+
+    '<button class="tile" data-act="curm"><span class="fl">'+sym[cur]+'</span><b>'+curs.find(c=>c[0]===cur)[1]+'</b>'+chev+'</button>'+
+    '<button class="tile" data-act="theme">'+(light?sunI:moonI)+'<b>'+(light?'Light':'Dark')+'</b><span class="tog'+(light?'':' on')+'"><i></i></span></button>'+
+    '<button class="tile" data-act="hide"><b>'+(hide?'Money hidden':'Money visible')+'</b><span class="tog'+(hide?' on':'')+'"><i></i></span></button>'+
+    '<div class="card size"><div class="sample"><b>Sample text</b><span>The quick brown fox jumps over the lazy dog 0123456789</span></div>'+
+    '<div class="fs"><button class="step sm" data-act="fsm"'+(fs<=FSMIN?' disabled':'')+' aria-label="Smaller text">A−</button><span class="pc">'+fs+'%</span><button class="step lg" data-act="fsp"'+(fs>=FSMAX?' disabled':'')+' aria-label="Larger text">A+</button></div></div>';
+}
+
+function secret(){
+  return '<div class="card"><input id="wa" placeholder="USDT address" value="'+esc(me.wallet||'')+'"><button class="btn" data-act="wsave">Save address</button></div>'+
     '<div class="card">'+(me.has_pin?'<div class="cap">Old PIN</div>'+pinBox('op'):'')+'<div class="cap">New PIN</div>'+pinBox('np')+'<button class="btn" data-act="pin">Save PIN</button></div>'+
     '<div class="card"><input id="em" placeholder="Email" value="'+esc(me.email||'')+'">'+(me.password?'<input id="po" placeholder="Old password"><input id="pn" placeholder="New password">':'<input id="pn" placeholder="Password">')+'<button class="btn" data-act="acc">Save</button></div>'+
-    '<div class="card rows"><button class="li" data-act="login"><b>Log In</b>'+chev+'</button><button class="li" data-go="logins"><b>Logins</b>'+chev+'</button><button class="li" data-go="account"><b>Account History</b>'+chev+'</button></div>';
+    '<button class="tile" data-act="login"><b>Log In</b>'+chev+'</button>';
 }
 
 function checkin(){
   const s=streak();
   const cells=Array.from({length:365},(_,i)=>'<i'+(i<s?' class="on"':'')+'>'+(i+1)+'</i>').join('');
-  return bar('profile','Check-In')+
-    '<div class="ring" style="--p:'+(s/3.65).toFixed(1)+'%"><b>'+s+'</b><span class="cap">day streak</span></div>'+
+  return '<div class="ring" style="--p:'+(s/3.65).toFixed(1)+'%"><b>'+s+'</b><span class="cap">day streak</span></div>'+
     '<div class="card"><div class="cal">'+cells+'</div></div>'+
     '<button class="btn" id="ci" data-act="ci"'+(can()?'':' disabled')+'>'+(can()?'Check In Now':'Next In: '+wait())+'</button>'+
     '<div class="card">'+GOALS.map(g=>'<div class="goal"><b>'+g[0]+'</b><span>'+g[1]+'</span></div>').join('')+'</div>';
@@ -272,8 +294,7 @@ function checkin(){
 function wallet(){
   const fee=Date.now()-new Date(me.created_at)>3456e6?5:10;
   const amts=[10,20,30,40,50,100,150,200,500,1000,5000,10000].map(x=>'<button class="amt'+(x===amt?' on':'')+'" data-amt="'+x+'">'+sym[cur==='USDT'||!rate(cur)?'USDT':cur]+Math.round(x*(cur==='USDT'||!rate(cur)?1:rate(cur))).toLocaleString('en-US')+'</button>').join('');
-  return bar('profile','Wallet')+
-    '<div class="bal"><span class="cap">Balance</span><b>'+bal(me.balance)+'</b></div>'+
+  return '<div class="bal"><span class="cap">Balance</span><b>'+bal(me.balance)+'</b></div>'+
     '<div class="cap">Withdraw amount</div><div class="amts">'+amts+'</div>'+
     '<div class="card">'+row('Withdrawal fee',fee+'%')+(amt?row('You receive',money(amt*(100-fee)/100)):'')+'</div>'+
     '<div class="cap">PIN</div>'+pinBox('wpin')+
@@ -282,7 +303,7 @@ function wallet(){
 }
 
 function openPhotos(){
-  sheet('',av.length?'<div class="pick">'+av.map(x=>'<button class="ph" data-av="'+x.id+'"><img src="'+esc(x.url)+'" alt=""></button>').join('')+'</div>':'<p class="mute c">No photos available yet.</p>');
+  sheet('',av.length?'<div class="pick">'+av.map(x=>'<button class="ph" data-av="'+x.id+'"><img src="'+esc(x.url)+'" alt=""></button>').join('')+'</div>':'<p class="mute c">No photos available yet.</p>','half');
 }
 
 const dev=h=>{try{const d=JSON.parse(h.detail||'{}');return [d.model,d.os,d.place].filter(Boolean).join(' · ')}catch(e){return ''}};
@@ -292,7 +313,7 @@ const account=()=>bar('profile','Account History')+'<div class="tl">'+me.history
 
 function support(){
   const msgs=chat.map(m=>'<div class="msg'+(m.admin?'':' me')+'">'+(m.image?'<img src="'+esc(m.image)+'" alt="">':'')+(m.body?'<p>'+esc(m.body)+'</p>':'')+'<span>'+stamp(m.at).slice(11,16)+'</span></div>').join('')||'<p class="mute c">Write your first message.</p>';
-  return bar('profile','Support')+'<div class="chat">'+msgs+'</div><div class="compose"><label class="clip">'+clipI+'<input type="file" accept="image/*" id="simg" hidden></label><input id="sm" placeholder="Message"><button class="round" data-act="ssend" aria-label="Send">'+sendI+'</button></div>';
+  return '<div class="chat">'+msgs+'</div><div class="compose"><label class="clip">'+clipI+'<input type="file" accept="image/*" id="simg" hidden></label><input id="sm" placeholder="Message"><button class="round" data-act="ssend" aria-label="Send">'+sendI+'</button></div>';
 }
 
 function crypto(){
@@ -374,23 +395,13 @@ function openLogin(){
   sheet('Log In','<input id="lid" placeholder="Email or username"><input id="lpw" placeholder="Password"><button class="btn" data-act="lgo">Log In</button>');
 }
 
-function openPrefs(){
-  const light=document.documentElement.classList.contains('light');
-  const L=langs.find(l=>l[0]===lang)||langs[0];
-  sheet('Preferences','<div class="tiles">'+
-    '<button class="tile" data-act="lang"><span class="fl">'+L[1]+'</span><b>'+L[2]+'</b>'+chev+'</button>'+
-    '<button class="tile" data-act="curm"><span class="fl">'+sym[cur]+'</span><b>'+curs.find(c=>c[0]===cur)[1]+'</b>'+chev+'</button>'+
-    '<button class="tile" data-act="theme">'+(light?sunI:moonI)+'<b>'+(light?'Light':'Dark')+'</b><span class="tog'+(light?'':' on')+'"><i></i></span></button>'+
-    '<button class="tile" data-act="hide"><b>'+(hide?'Money hidden':'Money visible')+'</b><span class="tog'+(hide?' on':'')+'"><i></i></span></button>'+
-    '<div class="tile span"><b>Text size</b><div class="fs"><button class="step" data-act="fsm"'+(fs<=FSMIN?' disabled':'')+' aria-label="Smaller text">A−</button><span class="pc">'+fs+'%</span><button class="step" data-act="fsp"'+(fs>=FSMAX?' disabled':'')+' aria-label="Larger text">A+</button></div></div></div>');
-}
-
 function view(){
   const v=sub||tab;
-  $('#v').innerHTML={profile,checkin,wallet,logins,account,support,crypto,shop,dash,net}[v]();
+  $('#v').innerHTML={profile,checkin,wallet,logins,account,support,crypto,shop,dash,net,prefs,secret}[v]();
   if(v==='support')window.scrollTo(0,document.body.scrollHeight);
-  const at={crypto:'shop',logins:'profile',account:'profile'}[v]||v;
+  const at={crypto:'shop',logins:'profile',account:'profile',prefs:'profile',secret:'profile'}[v]||v;
   document.querySelectorAll('#drawer button').forEach(b=>b.classList.toggle('on',b.dataset.go===at));
+  $('#back').hidden=!['prefs','secret'].includes(v);
 }
 
 document.addEventListener('input',e=>{
@@ -426,7 +437,7 @@ document.addEventListener('click',async e=>{
     const c=await sb.rpc('app_chat',{p_auth:auth});
     chat=c.data||[];
   }
-  if(['checkin','wallet','logins','account','support'].includes(go))sub=go;
+  if(['checkin','wallet','logins','account','support','prefs','secret'].includes(go))sub=go;
   else if(go){tab=go;sub=null}
   else if(b.dataset.eye)masked.has(b.dataset.eye)?masked.delete(b.dataset.eye):masked.add(b.dataset.eye);
   else if(act==='photos'){openPhotos();return}
@@ -526,13 +537,11 @@ document.addEventListener('click',async e=>{
     amt=0;
     T.showAlert('Withdrawal requested');
   }
-  else if(act==='hide'){hide=!hide;savePrefs();openPrefs()}
-  else if(act==='theme'){document.documentElement.classList.toggle('light');savePrefs();openPrefs()}
-  else if(act==='prefs'){openPrefs();return}
+  else if(act==='hide'){hide=!hide;savePrefs()}
+  else if(act==='theme'){document.documentElement.classList.toggle('light');savePrefs()}
   else if(act==='fsm'||act==='fsp'){
     fs=Math.min(FSMAX,Math.max(FSMIN,fs+(act==='fsp'?10:-10)));
     applyFs();
-    openPrefs();
   }
   else if(act==='copy'){
     await navigator.clipboard.writeText(invite());
