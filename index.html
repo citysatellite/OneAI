@@ -85,6 +85,8 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
 .pimg img{width:100%;height:100%;object-fit:cover}
 .facts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fact{border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;align-content:center;gap:2px;font-size:.6875rem;color:var(--mute)}
+.fact s{margin-right:4px;font-weight:400;color:var(--mute)}
+.promo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--blue);border-radius:16px;background:var(--tint)}
 .fact b{font-size:.8125rem;color:var(--text)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .stat{border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:8px;align-content:start}
@@ -112,7 +114,8 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--tint)}
 .li:last-child{border:0}
 .lvl{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
 .lvl:last-child{border:0}
-.dot{width:44px;height:44px;border-radius:50%;border:1px solid var(--line)}
+.dot{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);overflow:hidden}
+.dot img{width:100%;height:100%;object-fit:cover}
 .pct{font:600 1.5rem var(--font);color:var(--ice)}
 .link{overflow-wrap:anywhere;font-size:0.8125rem;color:var(--mute)}
 .linkrow{display:flex;gap:10px;align-items:center;margin-bottom:14px}
@@ -208,7 +211,7 @@ const shareI='<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="18" cy
 const clipI='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg>';
 const sendI='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>';
 function gt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'gt_el')}
-let me,pk=[],av=[],amt=0,sel=0,pend='',chat=[],cur='USDT',tab='profile',sub=null;
+let me,pk=[],av=[],lv=[],promo=null,promoBusy=false,amt=0,sel=0,pend='',chat=[],cur='USDT',tab='profile',sub=null;
 const masked=new Set();
 let hide=false;
 let fx={};
@@ -236,7 +239,6 @@ const can=()=>!me.last_checkin||Date.now()-new Date(me.last_checkin)>=864e5;
 const wait=()=>{const s=Math.max(0,Math.floor((864e5-(Date.now()-new Date(me.last_checkin)))/1e3));return z2(Math.floor(s/3600))+'h '+z2(Math.floor(s%3600/60))+'m '+z2(s%60)+'s'};
 const streak=()=>me.last_checkin&&Date.now()-new Date(me.last_checkin)<1728e5?me.streak:0;
 const invite=()=>me.bot?'https://t.me/'+me.bot+'?startapp='+me.ref_code:me.ref_code;
-const lvl=n=>n>=50?3:n>=5?2:n>=1?1:0;
 const errs={'wrong pin':'Wrong PIN','invalid pin':'PIN must be 6 digits','insufficient balance':'Not enough balance','wallet or pin missing':'Set your wallet address and PIN in Settings first','empty message':'Write a message first'};
 const fail=r=>T.showAlert(errs[r.error.message]||r.error.message);
 const eyeOn='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -263,7 +265,26 @@ const txCard=t=>'<div class="tx"><div class="txr"><b>#'+t.n+'</b><b>'+t.ref+'</b
   '<div class="txr"><span class="mute">Amount</span><span>'+money(t.amount)+'</span></div>'+
   '<div class="txr"><span class="mute">Received</span><b>'+money(t.net)+'</b></div></div>';
 
+const hms=s=>z2(Math.floor(s/3600))+':'+z2(Math.floor(s/60)%60)+':'+z2(s%60);
+const promoLeft=()=>Math.max(0,Math.floor((new Date(promo.until)-Date.now())/1000));
+
+async function loadAssets(){
+  const r=await sb.rpc('app_assets',{});
+  if(r.error)return;
+  pk=r.data.packages;
+  promo=r.data.promo;
+  view();
+}
+
 function tick(){
+  if(promo&&promo.pct>0){
+    const s=promoLeft(),t=$('#pt');
+    if(t)t.textContent=hms(s);
+    if(!s&&!promoBusy){
+      promoBusy=true;
+      loadAssets().then(()=>{promoBusy=false});
+    }
+  }
   const b=$('#ci');
   if(!b||!me)return;
   if(can()){if(b.disabled)view()}
@@ -311,7 +332,7 @@ function checkin(){
 }
 
 function wallet(){
-  const fee=Date.now()-new Date(me.created_at)>3456e6?5:10;
+  const fee=me.fee;
   const amts=[10,20,30,40,50,100,150,200,500,1000,5000,10000].map(x=>'<button class="amt'+(x===amt?' on':'')+'" data-amt="'+x+'">'+sym[cur==='USDT'||!rate(cur)?'USDT':cur]+Math.round(x*(cur==='USDT'||!rate(cur)?1:rate(cur))).toLocaleString('en-US')+'</button>').join('');
   return '<div class="bal"><span class="cap">Balance</span><b>'+bal(me.balance)+'</b></div>'+
     '<div class="cap">Withdraw amount</div><div class="amts">'+amts+'</div>'+
@@ -359,13 +380,14 @@ function openBuy(id){
 }
 
 function shop(){
-  return pk.map(p=>'<div class="pkg"><div class="strip"><b>'+esc(p.name)+'</b><button class="buy" data-buy="'+p.id+'">Buy equipment</button></div><div class="pbody"><div class="pimg">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div class="facts">'+
-    fact('Price',money(p.price))+fact('Daily income',money(p.daily))+fact('Monthly income',money(p.total))+fact('Deal valid for',p.days+' days')+'</div></div></div>').join('');
+  const ban=promo&&promo.pct>0?'<div class="promo"><b>Promotion −'+promo.pct+'%</b><span>Ends in <b id="pt">'+hms(promoLeft())+'</b></span></div>':'';
+  return ban+pk.map(p=>'<div class="pkg"><div class="strip"><b>'+esc(p.name)+'</b><button class="buy" data-buy="'+p.id+'">Buy equipment</button></div><div class="pbody"><div class="pimg">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div class="facts">'+
+    fact('Price',(p.old>p.price?'<s>'+money(p.old)+'</s>':'')+money(p.price))+fact('Daily income',money(p.daily))+fact('Monthly income',money(p.total))+fact('Deal valid for',p.days+' days')+'</div></div></div>').join('');
 }
 
 function dash(){
   const t=[
-    ['My Rank','Level '+lvl(me.active_team)],
+    ['My Rank','Level '+me.level],
     ['Check In',streak()],
     ['Balance',bal(me.balance)],
     ['Total Bonus',bal(me.bonus)],
@@ -385,7 +407,7 @@ const miniPh=id=>{const p=av.find(x=>x.id===id);return '<span class="mini">'+(p?
 const memRow=m=>'<button class="mem" data-mem="'+m.code+'">'+miniPh(m.photo_id)+'<b>'+m.code+'</b>'+chev+'</button>';
 
 function net(){
-  return '<div class="card">'+LV.map(l=>'<div class="lvl"><i class="dot"></i><div><b>'+l[0]+'</b><div class="cap">'+l[1]+' active partners</div></div><b class="pct">'+l[2]+'</b></div>').join('')+'</div>'+
+  return '<div class="card">'+LV.map((l,i)=>'<div class="lvl"><i class="dot">'+(lv[i]&&lv[i].image?'<img src="'+esc(lv[i].image)+'" alt="">':'')+'</i><div><b>'+l[0]+'</b><div class="cap">'+l[1]+' active partners</div></div><b class="pct">'+l[2]+'</b></div>').join('')+'</div>'+
     '<div class="card"><div class="link">'+esc(invite())+'</div></div>'+
     '<div class="linkrow"><button class="round" data-act="send" aria-label="Share">'+shareI+'</button><button class="btn" data-act="copy">Copy link</button></div>'+
     '<div class="tiles"><div class="stat"><span class="cap">Active invited</span><b>'+me.active_team+'</b></div><div class="stat"><span class="cap">Team earned</span><b>'+bal(me.team_bonus)+'</b></div></div>'+
@@ -680,6 +702,8 @@ document.addEventListener('change',async e=>{
   }
   pk=b.data.packages;
   av=b.data.avatars;
+  lv=b.data.levels;
+  promo=b.data.promo;
   view();
   loadFx().then(view);
   setInterval(loadFx,60000);
