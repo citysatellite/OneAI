@@ -85,9 +85,10 @@ input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px
 .pprice{display:flex;align-items:baseline;gap:6px;padding:4px 9px;border:1px solid var(--line);background:linear-gradient(180deg,var(--silt),transparent);box-shadow:0 5px 10px -5px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16);transform:translateY(-2px)}
 .pprice s{font-size:.8125rem;color:var(--mute)}
 .pprice b{font:600 1rem/1.2 var(--font)}
-.pdt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pdt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:.8125rem}
+.pdt .cap{font-size:.75rem}
 .pdt b{display:block}
-.pkg .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;border-radius:0}
+.pkg .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px}
 .promo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--blue);background:var(--tint)}
 .tile{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:12px 14px;background:none;border:1px solid var(--line);border-radius:18px;text-align:left;width:100%;margin-bottom:12px}
 .tile b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -114,6 +115,8 @@ input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px
 .dot{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);overflow:hidden}
 .dot img{width:100%;height:100%;object-fit:cover}
 .pct{font:600 1.5rem var(--font);color:var(--ice)}
+.gift{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gift.on{border-color:var(--blue)}
 .link{overflow-wrap:anywhere;font-size:0.8125rem;color:var(--mute)}
 .round{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ice);display:grid;place-items:center;flex:none;padding:0}
 .mem{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}
@@ -374,20 +377,24 @@ function checkin(){
     '<div class="card">'+GOALS.map(g=>'<div class="goal"><b>'+g[0]+'</b><span>'+g[1]+'</span></div>').join('')+'</div>';
 }
 
+const wlock=()=>!me.first_withdraw&&me.level<1;
+const wtext=()=>'Fee '+me.fee+'%'+(amt?'. You receive '+money(amt*(100-me.fee)/100):'')+(me.first_withdraw?'. The first withdrawal is exactly 1 USDT':wlock()?'. Level 1 is required to withdraw: invite a person with an active package':'');
+
 function wallet(){
+  amt=me.first_withdraw?1:0;
   return bar('profile','Withdrawal')+
     '<div class="bal"><span class="cap">Balance</span><b>'+bal(me.balance)+'</b></div>'+
-    '<div class="amtbox"><input id="wda" inputmode="decimal" placeholder="1 - 100,000" autocomplete="off"><span class="unit">USDT</span></div>'+
-    '<div class="hint" id="wfee">Fee '+me.fee+'%</div>'+
+    '<div class="amtbox"><input id="wda" inputmode="decimal" placeholder="1 - 100,000"'+(me.first_withdraw?' value="1" readonly':'')+' autocomplete="off"><span class="unit">USDT</span></div>'+
+    '<div class="hint" id="wfee">'+wtext()+'</div>'+
     '<input readonly value="'+esc(me.wallet||'')+'" placeholder="Crypto address not set yet">'+
     '<div class="cap">Withdrawal code</div>'+pinBox('wpin')+
-    '<button class="btn" id="wdb" data-act="wd" disabled>Withdraw</button>'+
+    '<button class="btn" id="wdb" data-act="wd"'+(amt<1||wlock()?' disabled':'')+'>Withdraw</button>'+
     me.transactions.map(txCard).join('');
 }
 
 const wfee=()=>{
-  $('#wfee').textContent='Fee '+me.fee+'%'+(amt?'. You receive '+money(amt*(100-me.fee)/100):'');
-  $('#wdb').disabled=amt<1;
+  $('#wfee').textContent=wtext();
+  $('#wdb').disabled=amt<1||wlock();
 };
 
 function openPhotos(){
@@ -541,10 +548,11 @@ function deposit(){
 function dash(){
   const c=cur==='USDT'||!rate(cur)?'USDT':cur;
   const cell=(k,n)=>'<div><span class="cap">'+k+' ('+c+')</span><b>'+(hide?'••••':num(c==='USDT'?n:n*rate(cur)))+'</b></div>';
-  return '<div class="metal">'+cell('Balance',me.balance)+cell('Deposit',me.deposit)+cell('Commission',me.team_bonus)+cell('Withdrawal',me.paid)+'</div>';
+  return '<div class="metal">'+cell('Balance',me.balance)+cell('Deposit',me.deposit)+cell('Commission',me.commission)+cell('Withdrawal',me.paid)+'</div>';
 }
 
 const LV=[['Level 1','1 - 4','5%'],['Level 2','5 - 49','10%'],['Level 3','50+','15%']];
+const BONUS=[[5,.5],[20,3],[50,5]];
 const miniPh=id=>{const p=av.find(x=>x.id===id);return '<span class="mini">'+(p?'<img src="'+esc(p.url)+'" alt="">':'')+'</span>'};
 const memRow=m=>'<button class="mem" data-mem="'+m.code+'">'+miniPh(m.photo_id)+'<b>'+m.code+'</b>'+chev+'</button>';
 
@@ -564,8 +572,9 @@ function net(){
   return '<div class="card"><div class="inv"><div><span class="mute">Invitation Code</span> <b>'+me.code+'</b></div><button class="cp" data-copy="'+me.code+'" aria-label="Copy code">'+copyI+'</button></div>'+
     '<div class="inv"><div class="link">'+esc(link)+'</div><button class="cp" data-copy="'+esc(link)+'" aria-label="Copy link">'+copyI+'</button></div>'+
     '<div class="shares">'+SHARES.map(s=>'<button class="sh" data-share="'+s[0]+'" aria-label="'+s[1]+'">'+s[2]+'</button>').join('')+'</div></div>'+
-    '<div class="metal"><div><span class="cap">Team</span><b>'+me.team.length+'</b></div><div><span class="cap">Team Deposit</span><b>'+bal(me.team_deposit)+'</b></div><div><span class="cap">Commission</span><b>'+bal(me.team_bonus)+'</b></div><div><span class="cap">Team Balance</span><b>'+bal(me.team_balance)+'</b></div></div>'+
+    '<div class="metal"><div><span class="cap">Team</span><b>'+me.team.length+'</b></div><div><span class="cap">Team Deposit</span><b>'+bal(me.team_deposit)+'</b></div><div><span class="cap">Commission</span><b>'+bal(me.commission)+'</b></div><div><span class="cap">Team Balance</span><b>'+bal(me.team_balance)+'</b></div></div>'+
     '<div class="card">'+LV.map((l,i)=>'<div class="lvl"><i class="dot">'+(lv[i]&&lv[i].image?'<img src="'+esc(lv[i].image)+'" alt="">':'')+'</i><div><b>'+l[0]+'</b><div class="cap">'+l[1]+' active partners</div></div><b class="pct">'+l[2]+'</b></div>').join('')+'</div>'+
+    BONUS.map(b=>'<div class="card gift'+(me.team.length>=b[0]?' on':'')+'"><div><b>Invite '+b[0]+' people</b><div class="cap">'+Math.min(me.team.length,b[0])+' / '+b[0]+' registered</div></div><b class="pct">'+money(b[1])+'</b></div>').join('')+
     '<div class="card"><span class="cap">Invited users</span>'+(me.team.map(memRow).join('')||'<p class="mute">No team members yet.</p>')+'</div>';
 }
 
